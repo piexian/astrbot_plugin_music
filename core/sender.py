@@ -78,6 +78,9 @@ BUTTON_PLATFORMS = (
     "qq_official_v2",
 )
 
+# text/image 选歌候选底部的操作提示。
+SELECTION_HINT = "直接发送数字序号选歌"
+
 def clean_comment_text(content: str) -> str:
     """还原转义序列并清理评论里的控制符与私用区字符。"""
     content = UNICODE_ESCAPE_PATTERN.sub(lambda m: chr(int(m.group(1), 16)), content)
@@ -376,6 +379,8 @@ class MusicSender:
         lins = [f"【{player.platform.display_name}】"]
         for index, song in enumerate(songs):
             lins.append(f"{index + 1}. {song.name} - {song.artists or ''}")
+        lins.append("")
+        lins.append(SELECTION_HINT)
         msg = "\n".join(lins)
         await self.send_selection(event, msg)
 
@@ -544,7 +549,7 @@ class MusicSender:
 
         cover_map = await self._build_cover_map(player, cover_urls) if player else {}
         image_bytes = await self.song_renderer.render_song_list_image(
-            song_items, cover_map
+            song_items, cover_map, footer_text=SELECTION_HINT
         )
 
         if isinstance(event, AiocqhttpMessageEvent):

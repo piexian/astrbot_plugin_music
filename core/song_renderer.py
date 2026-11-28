@@ -162,6 +162,7 @@ class CardRenderer:
         media_list: list,
         cover_map: dict[str, Image.Image],
         jpeg_quality: int = 80,
+        footer_text: str | None = None,
     ) -> bytes:
         theme = self.theme
         tasks = [
@@ -202,15 +203,38 @@ class CardRenderer:
         final_image = Image.new("RGB", canvas.size, theme.canvas_bg)
         final_image.paste(canvas, mask=canvas.split()[3])
 
+        if footer_text:
+            final_image = self._draw_footer(final_image, footer_text)
+
         buffer = BytesIO()
         final_image.save(buffer, format="JPEG", quality=jpeg_quality)
         return buffer.getvalue()
+
+    def _draw_footer(self, image: Image.Image, text: str) -> Image.Image:
+        """在图片底部追加一行居中的提示文字。"""
+        theme = self.theme
+        footer = Image.new(
+            "RGB",
+            (image.width, image.height + theme.font_size + 2 * theme.margin),
+            theme.canvas_bg,
+        )
+        footer.paste(image, (0, 0))
+        draw = ImageDraw.Draw(footer)
+        text_width = draw.textbbox((0, 0), text, font=self.font)[2]
+        draw.text(
+            ((footer.width - text_width) // 2, image.height + theme.margin),
+            text,
+            font=self.font,
+            fill=theme.sub_text_color,
+        )
+        return footer
 
     async def render_song_list_image(
         self,
         songs: list[Song],
         cover_map: dict[str, Image.Image],
         jpeg_quality: int = 80,
+        footer_text: str | None = None,
     ) -> bytes:
         media_list = [
             {
@@ -223,7 +247,7 @@ class CardRenderer:
             for song in songs
         ]
         return await self.render_list_image(
-            media_list, cover_map, jpeg_quality=jpeg_quality
+            media_list, cover_map, jpeg_quality=jpeg_quality, footer_text=footer_text
         )
 
     @staticmethod
